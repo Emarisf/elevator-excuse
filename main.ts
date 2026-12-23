@@ -1,35 +1,35 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 
-const ENTRY =
+const entry =
   "I skipped the fourth floor on purpose; its man jabs my button, glares at my doors, then takes the stairs to feel morally taller.";
-const MAX_ENTRY_LENGTH = 160;
-const PRIMARY_OUTPUT_PATH = "/output/entry.txt";
-const FALLBACK_OUTPUT_PATH = "output/entry.txt";
 
-function validateEntry(entry: string): void {
-  if (entry.length === 0 || entry.length > MAX_ENTRY_LENGTH) {
-    throw new Error(
-      `Entry must contain between 1 and ${MAX_ENTRY_LENGTH} characters.`,
-    );
-  }
-  if (/[\r\n]/.test(entry)) {
-    throw new Error("Entry must be a single line.");
-  }
+if (
+  entry.length === 0 ||
+  entry.trim() !== entry ||
+  /[\r\n]/.test(entry) ||
+  [...entry].length > 160
+) {
+  console.error("entry must be one line of at most 160 characters");
+  process.exit(1);
 }
 
-function writeEntry(outputPath: string, contents: string): void {
-  mkdirSync(dirname(outputPath), { recursive: true });
-  writeFileSync(outputPath, contents, "utf8");
+function writeEntry(target: string): void {
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, `${entry}\n`, "utf8");
 }
 
-validateEntry(ENTRY);
-
-const contents = `${ENTRY}\n`;
 try {
-  writeEntry(PRIMARY_OUTPUT_PATH, contents);
-} catch {
-  writeEntry(FALLBACK_OUTPUT_PATH, contents);
+  writeEntry("/output/entry.txt");
+} catch (primaryError) {
+  try {
+    writeEntry(join(process.cwd(), "output", "entry.txt"));
+  } catch (fallbackError) {
+    console.error(
+      `failed to write entry: ${primaryError instanceof Error ? primaryError.message : String(primaryError)}; fallback: ${fallbackError instanceof Error ? fallbackError.message : String(fallbackError)}`,
+    );
+    process.exit(1);
+  }
 }
 
-console.log(ENTRY);
+console.log(entry);
